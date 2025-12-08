@@ -1,11 +1,15 @@
 package com.ketchup.books.controller;
 
 import com.ketchup.books.entity.Book;
+import com.ketchup.books.request.BookRequest;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.util.CollectionUtils;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
 
 @RestController
 @RequestMapping("/api/books")
@@ -19,12 +23,12 @@ public class BookController {
 
     private void initBooks() {
         books.addAll(List.of(
-                new Book("tittle one", "author one", "science"),
-                new Book("tittle two", "author two", "history"),
-                new Book("tittle three", "author three", "math"),
-                new Book("tittle four", "author four", "fantasy"),
-                new Book("tittle five", "author five", "science"),
-                new Book("tittle six", "author six", "science")
+                new Book(1, "Computer Science Pro", "Chad Darby", "Computer Science", 5),
+                new Book(2, "Java spring master", "Eric Roby", "Computer Science", 5),
+                new Book(3, "1+1", "Joe Doe", "Math", 5),
+                new Book(4, "Why bear Hibernate", "Bobby Knuckles", "Science", 10),
+                new Book(5, "Pirate's treasure", "Johny Jacky", "History", 4),
+                new Book(6, "2+2", "Joe Doe", "Math", 1)
         ));
     }
 
@@ -39,44 +43,62 @@ public class BookController {
                 .toList();
     }
 
-    @GetMapping("/{tittle}")
-    public Book getBookByTittle(@PathVariable final String tittle) {
+    @GetMapping("/{id}")
+    public Book getBookByTittle(@PathVariable final long id) {
         return books.stream()
-                .filter(book -> StringUtils.containsAnyIgnoreCase(book.getTittle(), tittle))
+                .filter(book -> book.getId() == id)
                 .findFirst()
                 .orElse(null);
     }
 
     @PostMapping
-    public void createBook(@RequestBody final Book newBook) {
-        boolean isNewBook = books.stream()
-                .noneMatch(book -> StringUtils.equalsIgnoreCase(book.getTittle(), newBook.getTittle()));
+    public void createBook(@RequestBody final BookRequest bookRequest) {
+        final long id = generateNumericUniqueId();
 
-        if (isNewBook) {
-            books.add(newBook);
-        }
+        final Book newBook = convertToBook(id, bookRequest);
+        books.add(newBook);
     }
 
-    @PutMapping("/{tittle}")
-    public void updateBook(@PathVariable final String tittle, @RequestBody final Book updatedBook) {
+    @PutMapping("/{id}")
+    public void updateBook(@PathVariable final long id, @RequestBody final BookRequest bookRequest) {
         books.stream()
-                .filter(book -> StringUtils.equalsIgnoreCase(book.getTittle(), tittle))
+                .filter(book -> book.getId() == id)
                 .findFirst()
+                // can use convertToBook, but I don't like that it wastes the already existing book (by creating a new one)
                 .ifPresent(existingBook -> {
-                    existingBook.setTittle(updatedBook.getTittle());
-                    existingBook.setAuthor(updatedBook.getAuthor());
-                    existingBook.setCategory(updatedBook.getCategory());
+                    existingBook.setTittle(bookRequest.getTittle());
+                    existingBook.setAuthor(bookRequest.getAuthor());
+                    existingBook.setCategory(bookRequest.getCategory());
+                    existingBook.setRating(bookRequest.getRating());
                 });
-        // there's a more performant version but I like this
     }
 
-    @DeleteMapping("/{tittle}")
-    public void deleteBook(@PathVariable final String tittle) {
+    @DeleteMapping("/{id}")
+    public void deleteBook(@PathVariable final long id) {
         books.stream()
-                .filter(book -> StringUtils.equalsIgnoreCase(book.getTittle(), tittle))
+                .filter(book -> book.getId() == id)
                 .findFirst()
                 .ifPresent(books::remove);
+    }
 
-//        books.removeIf(book -> StringUtils.equalsIgnoreCase(book.getTittle(), tittle));
+    /**
+     * Helper for unique ids
+     *
+     * @return random id
+     */
+    public static long generateNumericUniqueId() {
+        long timestamp = System.currentTimeMillis();
+        int random = ThreadLocalRandom.current().nextInt(1000, 9999);
+        return Long.parseLong(timestamp + "" + random);
+    }
+
+    /**
+     * convert bookRequest to Book
+     * @param id
+     * @param bookRequest
+     * @return
+     */
+    private Book convertToBook(final long id, BookRequest bookRequest) {
+        return new Book(id, bookRequest.getTittle(), bookRequest.getAuthor(), bookRequest.getCategory(), bookRequest.getRating());
     }
 }

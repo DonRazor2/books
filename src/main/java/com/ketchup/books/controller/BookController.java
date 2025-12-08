@@ -3,12 +3,10 @@ package com.ketchup.books.controller;
 import com.ketchup.books.entity.Book;
 import com.ketchup.books.request.BookRequest;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.util.CollectionUtils;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
 @RestController
@@ -94,9 +92,8 @@ public class BookController {
 
     /**
      * convert bookRequest to Book
-     * @param id
-     * @param bookRequest
-     * @return
+     *
+     * @return new book from request
      */
     private Book convertToBook(final long id, BookRequest bookRequest) {
         return new Book(id, bookRequest.getTittle(), bookRequest.getAuthor(), bookRequest.getCategory(), bookRequest.getRating());

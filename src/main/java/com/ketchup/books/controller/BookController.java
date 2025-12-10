@@ -2,7 +2,10 @@ package com.ketchup.books.controller;
 
 import com.ketchup.books.entity.Book;
 import com.ketchup.books.request.BookRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -30,6 +33,7 @@ public class BookController {
         ));
     }
 
+    @ResponseStatus(HttpStatus.OK)
     @GetMapping
     public List<Book> getBooks(@RequestParam(required = false) final String category) {
         if (category == null) {
@@ -41,24 +45,27 @@ public class BookController {
                 .toList();
     }
 
+    @ResponseStatus(HttpStatus.OK)
     @GetMapping("/{id}")
-    public Book getBookByTittle(@PathVariable final long id) {
+    public Book getBookByID(@PathVariable @Min(value = 1) final long id) {
         return books.stream()
                 .filter(book -> book.getId() == id)
                 .findFirst()
                 .orElse(null);
     }
 
+    @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
-    public void createBook(@RequestBody final BookRequest bookRequest) {
+    public void createBook(@Valid @RequestBody final BookRequest bookRequest) {
         final long id = generateNumericUniqueId();
 
         final Book newBook = convertToBook(id, bookRequest);
         books.add(newBook);
     }
 
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/{id}")
-    public void updateBook(@PathVariable final long id, @RequestBody final BookRequest bookRequest) {
+    public void updateBook(@PathVariable @Min(value = 1) final long id, @Valid @RequestBody final BookRequest bookRequest) {
         books.stream()
                 .filter(book -> book.getId() == id)
                 .findFirst()
@@ -71,8 +78,9 @@ public class BookController {
                 });
     }
 
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/{id}")
-    public void deleteBook(@PathVariable final long id) {
+    public void deleteBook(@PathVariable @Min(value = 1) final long id) {
         books.stream()
                 .filter(book -> book.getId() == id)
                 .findFirst()

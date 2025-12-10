@@ -1,10 +1,22 @@
 package com.ketchup.books.request;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
+
 public class BookRequest {
 
+    @Size(min = 1, max = 30)
     private String tittle;
+
+    @Size(min = 1, max = 45)
     private String author;
+
+    @Size(min = 1, max = 30)
     private String category;
+
+    @Min(value = 1)
+    @Max(value = 10)
     private int rating;
 
     public BookRequest(String tittle, String author, String category, int rating) {

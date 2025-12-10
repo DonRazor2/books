@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Tag(name = "Books API", description = "Book related operations")
@@ -137,6 +136,11 @@ public class BookController {
         existingBook.setRating(bookRequest.getRating());
     }
 
+    /**
+     * Exception handling when book not found
+     * @param exception
+     * @return
+     */
     @ExceptionHandler
     private ResponseEntity<BookErrorResponse> handleException(BookNotFoundException exception) {
         BookErrorResponse bookErrorResponse = new BookErrorResponse(
@@ -148,6 +152,11 @@ public class BookController {
         return new ResponseEntity<>(bookErrorResponse, HttpStatus.NOT_FOUND);
     }
 
+    /**
+     * General exception handling
+     * @param exception
+     * @return
+     */
     @ExceptionHandler
     private ResponseEntity<BookErrorResponse> handleException(Exception exception) {
         BookErrorResponse bookErrorResponse = new BookErrorResponse(

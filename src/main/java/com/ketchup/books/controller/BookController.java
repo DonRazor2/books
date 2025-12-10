@@ -1,6 +1,8 @@
 package com.ketchup.books.controller;
 
 import com.ketchup.books.entity.Book;
+import com.ketchup.books.exception.BookErrorResponse;
+import com.ketchup.books.exception.BookNotFoundException;
 import com.ketchup.books.request.BookRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -9,10 +11,12 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Tag(name = "Books API", description = "Book related operations")
@@ -57,7 +61,9 @@ public class BookController {
         return books.stream()
                 .filter(book -> book.getId() == id)
                 .findFirst()
-                .orElse(null);
+                .orElseThrow(
+                        () -> new BookNotFoundException("Book not found at " + id)
+                );
     }
 
     @Operation(summary = "Add new book")
@@ -73,17 +79,15 @@ public class BookController {
     @Operation(summary = "Update a book by id")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/{id}")
-    public void updateBook(@Parameter(description = "id of book") @PathVariable @Min(value = 1) final long id, @Valid @RequestBody final BookRequest bookRequest) {
-        books.stream()
+    public Book updateBook(@Parameter(description = "id of book") @PathVariable @Min(value = 1) final long id, @Valid @RequestBody final BookRequest bookRequest) {
+        Book existingBook = books.stream()
                 .filter(book -> book.getId() == id)
                 .findFirst()
-                // can use convertToBook, but I don't like that it wastes the already existing book (by creating a new one)
-                .ifPresent(existingBook -> {
-                    existingBook.setTittle(bookRequest.getTittle());
-                    existingBook.setAuthor(bookRequest.getAuthor());
-                    existingBook.setCategory(bookRequest.getCategory());
-                    existingBook.setRating(bookRequest.getRating());
-                });
+                .orElseThrow(() -> new BookNotFoundException("Book not found " + id));
+
+        updateBookFromRequest(bookRequest, existingBook);
+
+        return existingBook;
     }
 
     @Operation(summary = "Delete a book by id")
@@ -93,7 +97,12 @@ public class BookController {
         books.stream()
                 .filter(book -> book.getId() == id)
                 .findFirst()
-                .ifPresent(books::remove);
+                .ifPresentOrElse(
+                        books::remove,
+                        () -> {
+                            throw new BookNotFoundException("Book not found " + id);
+                        }
+                );
     }
 
     /**
@@ -114,5 +123,39 @@ public class BookController {
      */
     private Book convertToBook(final long id, BookRequest bookRequest) {
         return new Book(id, bookRequest.getTittle(), bookRequest.getAuthor(), bookRequest.getCategory(), bookRequest.getRating());
+    }
+
+    /**
+     * Changes the book properties based of book request
+     * @param bookRequest
+     * @param existingBook
+     */
+    private static void updateBookFromRequest(BookRequest bookRequest, Book existingBook) {
+        existingBook.setTittle(bookRequest.getTittle());
+        existingBook.setAuthor(bookRequest.getAuthor());
+        existingBook.setCategory(bookRequest.getCategory());
+        existingBook.setRating(bookRequest.getRating());
+    }
+
+    @ExceptionHandler
+    private ResponseEntity<BookErrorResponse> handleException(BookNotFoundException exception) {
+        BookErrorResponse bookErrorResponse = new BookErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                exception.getMessage(),
+                System.currentTimeMillis()
+        );
+
+        return new ResponseEntity<>(bookErrorResponse, HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler
+    private ResponseEntity<BookErrorResponse> handleException(Exception exception) {
+        BookErrorResponse bookErrorResponse = new BookErrorResponse(
+                HttpStatus.BAD_REQUEST  .value(),
+                "Invalid Request", // Generic because of security risks
+                System.currentTimeMillis()
+        );
+
+        return new ResponseEntity<>(bookErrorResponse, HttpStatus.NOT_FOUND);
     }
 }

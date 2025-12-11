@@ -1,7 +1,6 @@
 package com.ketchup.books.controller;
 
 import com.ketchup.books.entity.Book;
-import com.ketchup.books.exception.BookErrorResponse;
 import com.ketchup.books.exception.BookNotFoundException;
 import com.ketchup.books.request.BookRequest;
 import io.swagger.v3.oas.annotations.Operation;
@@ -11,7 +10,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -134,37 +132,5 @@ public class BookController {
         existingBook.setAuthor(bookRequest.getAuthor());
         existingBook.setCategory(bookRequest.getCategory());
         existingBook.setRating(bookRequest.getRating());
-    }
-
-    /**
-     * Exception handling when book not found
-     * @param exception
-     * @return
-     */
-    @ExceptionHandler
-    private ResponseEntity<BookErrorResponse> handleException(BookNotFoundException exception) {
-        BookErrorResponse bookErrorResponse = new BookErrorResponse(
-                HttpStatus.NOT_FOUND.value(),
-                exception.getMessage(),
-                System.currentTimeMillis()
-        );
-
-        return new ResponseEntity<>(bookErrorResponse, HttpStatus.NOT_FOUND);
-    }
-
-    /**
-     * General exception handling
-     * @param exception
-     * @return
-     */
-    @ExceptionHandler
-    private ResponseEntity<BookErrorResponse> handleException(Exception exception) {
-        BookErrorResponse bookErrorResponse = new BookErrorResponse(
-                HttpStatus.BAD_REQUEST  .value(),
-                "Invalid Request", // Generic because of security risks
-                System.currentTimeMillis()
-        );
-
-        return new ResponseEntity<>(bookErrorResponse, HttpStatus.NOT_FOUND);
     }
 }
